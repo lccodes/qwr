@@ -127,6 +127,27 @@ describe('v2 map features & facility accuracy', () => {
     expect(bogBoardwalk).toBeDefined();
     expect(bogBoardwalk!.waypoints.length).toBeGreaterThanOrEqual(15);
   });
+
+  it('excludes Old Ice Pond from navigation destinations while leaving pond water polygon on map', () => {
+    const oldIcePoi = network.pois.find((p) => p.id === 'old-ice-pond');
+    expect(oldIcePoi).toBeDefined();
+    expect(oldIcePoi!.selectableForCustomWalk).toBe(false);
+    expect(
+      network.waterBodies.some((w) => w.id === 'old-ice-pond-water')
+    ).toBe(true);
+  });
+
+  it('places North Pond destination at the center of the south dam trail', () => {
+    const npPoi = network.pois.find((p) => p.id === 'north-pond');
+    const damNode = network.nodes.find((n) => n.id === 'north-pond-dam');
+    expect(npPoi).toBeDefined();
+    expect(damNode).toBeDefined();
+    expect(npPoi!.nodeId).toBe('north-pond-dam');
+    expect(npPoi!.lat).toBeCloseTo(damNode!.lat, 5);
+    expect(npPoi!.lng).toBeCloseTo(damNode!.lng, 5);
+    // Center of south dam lies midway between east (-72.61480) and west (-72.61668)
+    expect(npPoi!.lng).toBeCloseTo(-72.61565, 3);
+  });
 });
 
 describe('closure-aware trail router', () => {
@@ -154,6 +175,15 @@ describe('closure-aware trail router', () => {
     }
   });
 
+  it('keeps Storybook Walk Trail strictly on its closed loop without crossing The Bridge', () => {
+    const storybook = resolveStandardLoop(network, currentStatus, 'storybook-08');
+    expect(storybook).not.toBeNull();
+    expect(storybook!.segmentIds).not.toContain('bridge-crossing');
+    expect(storybook!.nodeIds).not.toContain('bridge-west');
+    expect(storybook!.nodeIds[0]).toBe('parking');
+    expect(storybook!.nodeIds[storybook!.nodeIds.length - 1]).toBe('parking');
+  });
+
   it('restores exact canonical loops automatically when closures reopen', () => {
     const expectedMiles: Record<string, number> = {
       'storybook-08': 0.8,
@@ -169,6 +199,23 @@ describe('closure-aware trail router', () => {
       expect(route!.avoidedClosedSegments).toHaveLength(0);
       expect(route!.distanceMiles).toBeCloseTo(expectedMiles[loop.id], 1);
     }
+  });
+
+  it('routes Restrooms all the way to the Restrooms building, and routes Education Cottage and North Pond dam', () => {
+    const restroomsRoute = buildCustomWalk(network, currentStatus, ['restrooms']);
+    expect(restroomsRoute).not.toBeNull();
+    expect(restroomsRoute!.nodeIds).toContain('restrooms-trail');
+    expect(restroomsRoute!.segmentIds).toContain('east-cages-to-amphitheater');
+    expect(restroomsRoute!.segmentIds).toContain('east-amphitheater-to-restrooms');
+
+    const cottageRoute = buildCustomWalk(network, currentStatus, ['education-cottage']);
+    expect(cottageRoute).not.toBeNull();
+    expect(cottageRoute!.nodeIds).toContain('education-cottage-entry');
+    expect(cottageRoute!.segmentIds).toContain('parking-to-education-cottage');
+
+    const northPondRoute = buildCustomWalk(network, currentStatus, ['north-pond']);
+    expect(northPondRoute).not.toBeNull();
+    expect(northPondRoute!.nodeIds).toContain('north-pond-dam');
   });
 
   it('keeps Ice Harvesting Exhibit reachable via open ice-exhibit-to-parking connector', () => {
@@ -246,7 +293,7 @@ describe('closure-aware trail router', () => {
 });
 
 describe('turn-by-turn & off-track navigation', () => {
-  it('triggers off-track alert beyond 22m with accurate rejoin arrow and clears under 14m', () => {
+  it('triggers off-track alert beyond 25m with accurate rejoin arrow and clears under 15m', () => {
     const route = resolveStandardLoop(network, currentStatus, 'blue-25')!;
     // Pick a point on the straight East Fence trail (eastmost side of the refuge)
     const onTrailPt = route.polyline.reduce((eastmost, pt) =>
@@ -267,15 +314,46 @@ describe('turn-by-turn & off-track navigation', () => {
     expect(offState.rejoinRelativeDeg).not.toBeNull();
     expect(offState.rejoinRelativeDeg!).toBeLessThan(0);
 
-    // 18m away while already off-track -> stays off-track due to hysteresis (> 14m)
+    // 18m away while already off-track -> stays off-track due to hysteresis (> 15m)
     const midPt = offsetLatLng(onTrailPt, 0, 18);
     const hystState = evaluateNavigation(midPt, 0, route, true);
     expect(hystState.isOffTrack).toBe(true);
 
-    // 8m away -> clears off-track (< 14m)
+    // 8m away -> clears off-track (< 15m)
     const backPt = offsetLatLng(onTrailPt, 0, 8);
     const clearedState = evaluateNavigation(backPt, 0, route, true);
     expect(clearedState.isOffTrack).toBe(false);
+  });
+
+  it('guides past cages toward Restrooms and recognizes arrival at Restrooms with GPS tolerance', () => {
+    const restroomsPoi = network.pois.find((p) => p.id === 'restrooms')!;
+    const route = buildCustomWalk(network, currentStatus, ['restrooms'])!;
+
+    // Standing just past trail map near cages (~[40.83462, -72.61529]): still outbound toward Restrooms
+    const pastKiosk = { lat: 40.83462, lng: -72.61529 };
+    const midState = evaluateNavigation(pastKiosk, 0, route, false, {
+      accuracyMeters: 12,
+      destinationStops: [
+        { id: restroomsPoi.id, name: restroomsPoi.shortName, lat: restroomsPoi.lat, lng: restroomsPoi.lng }
+      ],
+      prevAlongMeters: 10
+    });
+    expect(midState.isOffTrack).toBe(false);
+    expect(midState.headline).toContain('Animal Complex');
+    expect(midState.headline).not.toContain('Turn around');
+
+    // Standing directly in front of the Restrooms (~[40.83467, -72.61456]) with ±15m tree canopy GPS accuracy
+    const atRestrooms = { lat: restroomsPoi.lat, lng: restroomsPoi.lng };
+    const arrivedState = evaluateNavigation(atRestrooms, 180, route, false, {
+      accuracyMeters: 15,
+      destinationStops: [
+        { id: restroomsPoi.id, name: restroomsPoi.shortName, lat: restroomsPoi.lat, lng: restroomsPoi.lng }
+      ],
+      prevAlongMeters: 75
+    });
+    expect(arrivedState.isOffTrack).toBe(false);
+    expect(arrivedState.atDestinationStop).toBe('Restrooms');
+    expect(arrivedState.headline).toContain('Restrooms');
   });
 });
 

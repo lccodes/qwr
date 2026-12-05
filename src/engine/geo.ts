@@ -118,10 +118,14 @@ export interface PolylineProjection {
 /**
  * Project a point onto a polyline using local cosine-corrected planar projection
  * for fast, accurate cross-track distance and along-route progress.
+ * When `preferredAlongMeters` is provided, overlapping out-and-back legs within 5 m
+ * of the minimum cross-track distance resolve continuously toward the visitor's
+ * current direction along the walk rather than jumping back/forth on float ties.
  */
 export function projectPointToPolyline(
   point: LatLng,
-  polyline: LatLng[]
+  polyline: LatLng[],
+  preferredAlongMeters?: number
 ): PolylineProjection {
   if (polyline.length === 0) {
     return {
@@ -151,11 +155,9 @@ export function projectPointToPolyline(
     y: (p.lat - point.lat) * metersPerDegLat
   });
 
-  let bestDistSq = Infinity;
-  let bestPoint: LatLng = polyline[0];
-  let bestAlong = 0;
-  let bestSegIdx = 0;
-  let bestBearing = 0;
+  const candidates: PolylineProjection[] = [];
+  let minDistMeters = Infinity;
+  let bestIdx = 0;
   let cumulative = 0;
 
   for (let i = 0; i < polyline.length - 1; i++) {
@@ -175,29 +177,49 @@ export function projectPointToPolyline(
 
     const projX = pa.x + t * dx;
     const projY = pa.y + t * dy;
-    const distSq = projX * projX + projY * projY;
+    const distMeters = Math.sqrt(projX * projX + projY * projY);
 
-    if (distSq < bestDistSq) {
-      bestDistSq = distSq;
-      bestPoint = {
+    const cand: PolylineProjection = {
+      closestPoint: {
         lat: a.lat + t * (b.lat - a.lat),
         lng: a.lng + t * (b.lng - a.lng)
-      };
-      bestAlong = cumulative + t * segLen;
-      bestSegIdx = i;
-      bestBearing = bearingDeg(a, b);
+      },
+      distanceMeters: distMeters,
+      distanceAlongMeters: cumulative + t * segLen,
+      segmentIndex: i,
+      segmentBearingDeg: bearingDeg(a, b)
+    };
+    candidates.push(cand);
+
+    if (distMeters < minDistMeters) {
+      minDistMeters = distMeters;
+      bestIdx = i;
     }
 
     cumulative += segLen;
   }
 
-  return {
-    closestPoint: bestPoint,
-    distanceMeters: Math.sqrt(bestDistSq),
-    distanceAlongMeters: bestAlong,
-    segmentIndex: bestSegIdx,
-    segmentBearingDeg: bestBearing
-  };
+  if (preferredAlongMeters === undefined) {
+    return candidates[bestIdx];
+  }
+
+  let chosen = candidates[bestIdx];
+  let bestAlongDiff = Math.abs(chosen.distanceAlongMeters - preferredAlongMeters);
+  for (const cand of candidates) {
+    if (cand.distanceMeters <= minDistMeters + 5) {
+      const diff = Math.abs(cand.distanceAlongMeters - preferredAlongMeters);
+      if (
+        diff < bestAlongDiff - 0.5 ||
+        (Math.abs(diff - bestAlongDiff) <= 0.5 &&
+          cand.distanceMeters < chosen.distanceMeters)
+      ) {
+        chosen = cand;
+        bestAlongDiff = diff;
+      }
+    }
+  }
+
+  return chosen;
 }
 
 /**

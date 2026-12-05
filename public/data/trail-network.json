@@ -24,10 +24,28 @@
       "label": "Parking & Trailhead"
     },
     {
+      "id": "education-cottage-entry",
+      "lat": 40.834387,
+      "lng": -72.614944,
+      "label": "Temp Office / Education Cottage"
+    },
+    {
       "id": "animal-complex-north",
       "lat": 40.834729,
       "lng": -72.615316,
       "label": "Animal Complex Split"
+    },
+    {
+      "id": "butterfly-amphitheater",
+      "lat": 40.834784,
+      "lng": -72.614704,
+      "label": "Amphitheater & Butterfly Garden"
+    },
+    {
+      "id": "restrooms-trail",
+      "lat": 40.834779,
+      "lng": -72.614557,
+      "label": "Outdoor Restrooms"
     },
     {
       "id": "east-fence-mid-south",
@@ -208,6 +226,12 @@
       "lat": 40.830972,
       "lng": -72.617373,
       "label": "Fairy Dell South Overlook"
+    },
+    {
+      "id": "north-pond-dam",
+      "lat": 40.839726,
+      "lng": -72.615646,
+      "label": "North Pond Dam Overlook"
     }
   ],
   "segments": [
@@ -234,6 +258,36 @@
         "blue",
         "red"
       ]
+    },
+    {
+      "id": "parking-to-education-cottage",
+      "name": "Parking to Temporary Office / Education Cottage",
+      "from": "parking",
+      "to": "education-cottage-entry",
+      "waypoints": [
+        [
+          40.834545,
+          -72.61528
+        ],
+        [
+          40.834456,
+          -72.615262
+        ],
+        [
+          40.834464,
+          -72.6152
+        ],
+        [
+          40.834362,
+          -72.615178
+        ],
+        [
+          40.834387,
+          -72.614944
+        ]
+      ],
+      "habitat": "pine-oak-forest",
+      "surface": "gravel"
     },
     {
       "id": "storybook-pond-east",
@@ -273,10 +327,10 @@
       ]
     },
     {
-      "id": "east-amphitheater-field",
-      "name": "East Trail (Amphitheater, Restrooms & Field)",
+      "id": "east-cages-to-amphitheater",
+      "name": "East Trail (Animal Complex to Amphitheater & Butterfly Garden)",
       "from": "animal-complex-north",
-      "to": "east-fence-mid-south",
+      "to": "butterfly-amphitheater",
       "waypoints": [
         [
           40.834729,
@@ -293,7 +347,45 @@
         [
           40.834784,
           -72.614704
+        ]
+      ],
+      "habitat": "field",
+      "surface": "dirt",
+      "loops": [
+        "yellow",
+        "blue",
+        "red"
+      ]
+    },
+    {
+      "id": "east-amphitheater-to-restrooms",
+      "name": "East Trail (Butterfly Garden to Outdoor Restrooms)",
+      "from": "butterfly-amphitheater",
+      "to": "restrooms-trail",
+      "waypoints": [
+        [
+          40.834784,
+          -72.614704
         ],
+        [
+          40.834779,
+          -72.614557
+        ]
+      ],
+      "habitat": "field",
+      "surface": "dirt",
+      "loops": [
+        "yellow",
+        "blue",
+        "red"
+      ]
+    },
+    {
+      "id": "east-amphitheater-field",
+      "name": "East Trail (Restrooms to Field & East Fence)",
+      "from": "restrooms-trail",
+      "to": "east-fence-mid-south",
+      "waypoints": [
         [
           40.834779,
           -72.614557
@@ -1044,9 +1136,9 @@
     },
     {
       "id": "north-pond-crossing",
-      "name": "North Pond South Shore Crossing",
+      "name": "North Pond Dam Trail (East Half to Center Overlook)",
       "from": "north-pond-east",
-      "to": "north-pond-west",
+      "to": "north-pond-dam",
       "waypoints": [
         [
           40.839648,
@@ -1059,6 +1151,28 @@
         [
           40.839712,
           -72.615183
+        ],
+        [
+          40.839726,
+          -72.615646
+        ]
+      ],
+      "habitat": "swamp",
+      "surface": "dirt",
+      "loops": [
+        "yellow",
+        "red"
+      ]
+    },
+    {
+      "id": "north-pond-dam-west",
+      "name": "North Pond Dam Trail (Center Overlook to West End)",
+      "from": "north-pond-dam",
+      "to": "north-pond-west",
+      "waypoints": [
+        [
+          40.839726,
+          -72.615646
         ],
         [
           40.839739,
@@ -2243,11 +2357,11 @@
       "badgeShape": "circle",
       "canonicalMiles": 0.8,
       "difficulty": "Easy",
-      "summary": "Old Ice Pond & Storybook Walk",
+      "summary": "Old Ice Pond & Storybook Loop",
       "highlights": [
         "Storybook Pages",
         "Old Ice Pond",
-        "The Bridge"
+        "Butterfly Garden"
       ],
       "canonicalNodeIds": [
         "parking",
@@ -2263,8 +2377,9 @@
       "detourAnchors": [
         "animal-complex-north",
         "bridge-east-junction",
-        "bridge-west",
-        "east-fence-mid-south"
+        "east-fence-mid-south",
+        "restrooms-trail",
+        "butterfly-amphitheater"
       ]
     },
     {
@@ -2285,10 +2400,13 @@
       "canonicalNodeIds": [
         "parking",
         "animal-complex-north",
+        "butterfly-amphitheater",
+        "restrooms-trail",
         "east-fence-mid-south",
         "bridge-east-junction",
         "east-swamp-mid",
         "north-pond-east",
+        "north-pond-dam",
         "north-pond-west",
         "new-trail-se",
         "bridge-west",
@@ -2326,6 +2444,8 @@
       "canonicalNodeIds": [
         "parking",
         "animal-complex-north",
+        "butterfly-amphitheater",
+        "restrooms-trail",
         "east-fence-mid-south",
         "east-fence-north-pond",
         "east-fence-deer-pond",
@@ -2370,6 +2490,8 @@
       "canonicalNodeIds": [
         "parking",
         "animal-complex-north",
+        "butterfly-amphitheater",
+        "restrooms-trail",
         "east-fence-mid-south",
         "bridge-east-junction",
         "bridge-west",
@@ -2383,6 +2505,7 @@
         "east-fence-deer-pond",
         "east-fence-north-pond",
         "north-pond-east",
+        "north-pond-dam",
         "north-pond-west",
         "new-trail-west",
         "west-fence-regen",
@@ -2430,7 +2553,7 @@
       "icon": "cottage",
       "lat": 40.83428,
       "lng": -72.61476,
-      "nodeId": "parking",
+      "nodeId": "education-cottage-entry",
       "description": "Temporary home for Refuge staff and indoor Nature Center animals during renovations — slated to become the permanent Education Cottage for camps, workshops, and family programs.",
       "kidTip": "Right beside the parking lot — wave hello to Refuge educators or stop by with questions!",
       "selectableForCustomWalk": true
@@ -2482,7 +2605,7 @@
       "icon": "restrooms",
       "lat": 40.83467,
       "lng": -72.61456,
-      "nodeId": "animal-complex-north",
+      "nodeId": "restrooms-trail",
       "description": "Accessible outdoor restrooms open daily from sunrise to sunset near the Butterfly Garden.",
       "kidTip": "Good pit stop right at the start or end of your walk!",
       "selectableForCustomWalk": true
@@ -2495,7 +2618,7 @@
       "icon": "butterfly",
       "lat": 40.83444,
       "lng": -72.61482,
-      "nodeId": "animal-complex-north",
+      "nodeId": "butterfly-amphitheater",
       "description": "Native Long Island pollinator garden and greenhouse where resident giant tortoises live.",
       "kidTip": "Look for monarch butterflies on goldenrod and milkweed in warm months, plus giant tortoises in the greenhouse!",
       "selectableForCustomWalk": true
@@ -2508,7 +2631,7 @@
       "icon": "amphitheater",
       "lat": 40.8349,
       "lng": -72.61465,
-      "nodeId": "animal-complex-north",
+      "nodeId": "butterfly-amphitheater",
       "description": "Shaded outdoor wooden seating area along the east trail used for nature talks and school groups.",
       "kidTip": "Take a quick rest on the curved benches and listen for woodpeckers tapping nearby.",
       "selectableForCustomWalk": false
@@ -2524,7 +2647,7 @@
       "nodeId": "bridge-east-junction",
       "description": "10-acre freshwater pond dotted with mossy islands — a favorite sanctuary for waterfowl, turtles, and osprey.",
       "kidTip": "Count how many tiny wooded islands you can spot floating across the pond.",
-      "selectableForCustomWalk": true
+      "selectableForCustomWalk": false
     },
     {
       "id": "the-bridge",
@@ -2558,11 +2681,11 @@
       "shortName": "North Pond",
       "category": "water",
       "icon": "pond",
-      "lat": 40.8402,
-      "lng": -72.6155,
-      "nodeId": "north-pond-east",
-      "description": "Quiet freshwater marsh pond tucked between pine-oak woodland and swamp — great for spotting herons and wood ducks.",
-      "kidTip": "Whisper softly as you walk up to the shore so you don’t spook resting ducks or turtles.",
+      "lat": 40.839726,
+      "lng": -72.615646,
+      "nodeId": "north-pond-dam",
+      "description": "Quiet freshwater marsh pond tucked between pine-oak woodland and swamp — great for spotting herons and wood ducks from the dam overlook across the south end.",
+      "kidTip": "Stand on the dam at the south end of North Pond and whisper softly so you don’t spook resting ducks or turtles.",
       "selectableForCustomWalk": true
     },
     {

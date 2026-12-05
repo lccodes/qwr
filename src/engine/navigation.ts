@@ -16,9 +16,21 @@ import {
 } from './geo';
 import { WALKING_METERS_PER_MIN } from './router';
 
-export const OFF_TRACK_ENTER_METERS = 22;
-export const OFF_TRACK_EXIT_METERS = 14;
-export const ARRIVAL_RADIUS_METERS = 18;
+export const OFF_TRACK_ENTER_METERS = 25;
+export const OFF_TRACK_EXIT_METERS = 15;
+export const ARRIVAL_RADIUS_METERS = 22;
+export const NEARBY_STOP_TOLERANCE_METERS = 26;
+
+export interface EvaluateNavOptions {
+  /** Reported browser GPS 1-sigma accuracy radius in meters */
+  accuracyMeters?: number | null;
+  /** Real-world destination POI locations (buildings/landmarks) along this walk */
+  destinationStops?: { id: string; name: string; lat: number; lng: number }[];
+  /** Previous along-route progress to keep overlapping out-and-back legs continuous */
+  prevAlongMeters?: number;
+  /** Whether the visitor has already reached the custom walk turnaround destination */
+  hasVisitedTurnaround?: boolean;
+}
 
 function classifyTurn(deltaDeg: number): TurnType {
   const abs = Math.abs(deltaDeg);
@@ -178,7 +190,9 @@ export function generateTurnSteps(
     // Emit step if it's a meaningful turn OR a named junction/landmark
     if (turnType !== 'straight' || Boolean(landmark)) {
       let instruction = turnVerb(turnType);
-      if (landmark && turnType !== 'straight') {
+      if (turnType === 'u-turn' && landmark && route.kind === 'custom') {
+        instruction = `Arrive at ${landmark}, then head back`;
+      } else if (landmark && turnType !== 'straight') {
         instruction = `${turnVerb(turnType)} at ${landmark}`;
       } else if (landmark && turnType === 'straight') {
         instruction = `Keep straight past ${landmark}`;
@@ -223,21 +237,53 @@ export function generateTurnSteps(
 
 /**
  * Evaluates live GPS + compass state against the active route, computing
- * upcoming turn guidance, hysteresis-stabilized off-track alerts, and live
- * rejoin direction arrows.
+ * upcoming turn guidance, accuracy- & destination-tolerant off-track alerts,
+ * and live rejoin direction arrows.
  */
 export function evaluateNavigation(
   position: LatLng,
   headingDeg: number | null,
   route: ResolvedRoute,
-  wasOffTrack: boolean
+  wasOffTrack: boolean,
+  options?: EvaluateNavOptions
 ): NavigationState {
   const totalMeters = Math.max(1, route.distanceMeters);
-  const proj = projectPointToPolyline(position, route.polyline);
+  const accuracy = options?.accuracyMeters ?? null;
+  const gpsBuffer = accuracy ? Math.min(20, Math.max(0, accuracy * 0.6)) : 0;
 
-  const isOffTrack = wasOffTrack
-    ? proj.distanceMeters > OFF_TRACK_EXIT_METERS
-    : proj.distanceMeters > OFF_TRACK_ENTER_METERS;
+  let preferredAlong = options?.prevAlongMeters;
+  if (
+    preferredAlong !== undefined &&
+    options?.hasVisitedTurnaround &&
+    route.kind === 'custom'
+  ) {
+    preferredAlong = Math.max(preferredAlong, totalMeters * 0.5);
+  }
+
+  const proj = projectPointToPolyline(position, route.polyline, preferredAlong);
+
+  // Check proximity to active custom destination buildings/landmarks (handles nearby
+  // facilities like Restrooms, Cottage, or North Pond dam within GPS scatter)
+  let nearestStopName: string | undefined;
+  let nearestStopDist = Infinity;
+  for (const stop of options?.destinationStops ?? []) {
+    const d = distanceMeters(position, { lat: stop.lat, lng: stop.lng });
+    if (d < nearestStopDist) {
+      nearestStopDist = d;
+      nearestStopName = stop.name;
+    }
+  }
+
+  const stopTolerance = NEARBY_STOP_TOLERANCE_METERS + gpsBuffer;
+  const isNearDestinationStop = nearestStopDist <= stopTolerance;
+
+  const enterOffTrack = OFF_TRACK_ENTER_METERS + gpsBuffer;
+  const exitOffTrack = Math.max(OFF_TRACK_EXIT_METERS, enterOffTrack - 10);
+
+  const rawOffTrack = wasOffTrack
+    ? proj.distanceMeters > exitOffTrack
+    : proj.distanceMeters > enterOffTrack;
+  const isOffTrack = isNearDestinationStop ? false : rawOffTrack;
 
   const rejoinBearingDeg = bearingDeg(position, proj.closestPoint);
   const rejoinRelativeDeg =
@@ -255,8 +301,22 @@ export function evaluateNavigation(
 
   const endPoint = route.polyline[route.polyline.length - 1];
   const distToEnd = distanceMeters(position, endPoint);
+  const effectiveArrivalRadius =
+    ARRIVAL_RADIUS_METERS + Math.min(10, gpsBuffer * 0.5);
+  const minCompletionRatio = totalMeters < 260 ? 0.72 : 0.85;
   const hasArrived =
-    progressRatio > 0.85 && distToEnd <= ARRIVAL_RADIUS_METERS && !isOffTrack;
+    progressRatio > minCompletionRatio &&
+    distToEnd <= effectiveArrivalRadius &&
+    !isOffTrack;
+
+  // Standing right at the requested custom landmark/facility (before heading all the way back)
+  const atDestinationStop =
+    !hasArrived &&
+    isNearDestinationStop &&
+    Boolean(nearestStopName) &&
+    progressRatio < 0.85
+      ? nearestStopName
+      : undefined;
 
   // Find the next upcoming step strictly ahead of our current along-route progress
   let nextStep: TurnStep | null = null;
@@ -281,6 +341,9 @@ export function evaluateNavigation(
   if (hasArrived) {
     headline = 'Welcome back to Parking!';
     subline = `Walk complete · ${route.distanceMiles.toFixed(1)} mi`;
+  } else if (atDestinationStop) {
+    headline = `You’re at ${atDestinationStop}!`;
+    subline = `Head back toward Parking when ready · ${formatDistanceShort(remainingDistanceMeters)} left`;
   } else if (isOffTrack) {
     const rejoinDist = formatDistanceShort(proj.distanceMeters);
     if (rejoinRelativeDeg !== null) {
@@ -322,6 +385,7 @@ export function evaluateNavigation(
     nextStep,
     distanceToNextTurnMeters,
     hasArrived,
+    atDestinationStop,
     headline,
     subline
   };

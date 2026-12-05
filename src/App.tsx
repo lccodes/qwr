@@ -91,8 +91,27 @@ export const App: React.FC = () => {
   // Prefer live device compass for real hikers; prefer simulated heading only when simulator is active
   const compass = useCompass(geo.gpsHeadingDeg, geo.simEnabled);
 
+  // Resolve active destination POI buildings/overlooks for nearby GPS & arrival tolerance
+  const activeDestinationStops = useMemo(() => {
+    if (!network || !activeRoute || activeRoute.kind !== 'custom') return [];
+    const ids = activeRoute.selectedPoiIds ?? [];
+    return ids
+      .map((id) => network.pois.find((p) => p.id === id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p))
+      .map((p) => ({ id: p.id, name: p.shortName, lat: p.lat, lng: p.lng }));
+  }, [network, activeRoute]);
+
   // Evaluate live turn-by-turn & off-track state with hysteresis (only when on-site at QWR)
   const wasOffTrackRef = useRef(false);
+  const prevAlongRef = useRef<number>(0);
+  const visitedTurnaroundRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    wasOffTrackRef.current = false;
+    prevAlongRef.current = 0;
+    visitedTurnaroundRef.current = false;
+  }, [activeRoute?.id, isNavigating]);
+
   const navState = useMemo(() => {
     if (!isNavigating || !activeRoute || !geo.position || geo.isAwayFromRefuge) {
       wasOffTrackRef.current = false;
@@ -102,16 +121,31 @@ export const App: React.FC = () => {
       geo.position,
       compass.headingDeg,
       activeRoute,
-      wasOffTrackRef.current
+      wasOffTrackRef.current,
+      {
+        accuracyMeters: geo.accuracyMeters,
+        destinationStops: activeDestinationStops,
+        prevAlongMeters: prevAlongRef.current,
+        hasVisitedTurnaround: visitedTurnaroundRef.current
+      }
     );
     wasOffTrackRef.current = next.isOffTrack;
+    prevAlongRef.current = next.distanceCompletedMeters;
+    if (
+      next.atDestinationStop ||
+      next.distanceCompletedMeters >= activeRoute.distanceMeters * 0.45
+    ) {
+      visitedTurnaroundRef.current = true;
+    }
     return next;
   }, [
     isNavigating,
     activeRoute,
     geo.position,
+    geo.accuracyMeters,
     geo.isAwayFromRefuge,
-    compass.headingDeg
+    compass.headingDeg,
+    activeDestinationStops
   ]);
 
   useGuidanceCues(navState, isNavigating && !geo.isAwayFromRefuge, voiceEnabled);

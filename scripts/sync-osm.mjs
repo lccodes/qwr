@@ -110,7 +110,10 @@ function main(osm) {
   // Canonical graph nodes mapped to real OSM junction node IDs
   const nodeSpecs = [
     ['parking', 8901534960, 'Parking & Trailhead'],
+    ['education-cottage-entry', 13044625701, 'Temp Office / Education Cottage'],
     ['animal-complex-north', 8901516134, 'Animal Complex Split'],
+    ['butterfly-amphitheater', 8901516137, 'Amphitheater & Butterfly Garden'],
+    ['restrooms-trail', 8901516138, 'Outdoor Restrooms'],
     ['east-fence-mid-south', 8901516154, 'East Fence Junction'],
     ['bridge-east-junction', 8901535031, 'East of Bridge'],
     ['bridge-west', 8901516210, 'The Bridge (West)'],
@@ -143,10 +146,23 @@ function main(osm) {
     ['fairy-dell-overlook', 9349973632, 'Fairy Dell South Overlook']
   ];
 
-  const osmIdByNode = Object.fromEntries(nodeSpecs.map(([id, nid]) => [id, nid]));
+  // Center of the dam trail across the south end of North Pond (halfway between east & west dam vertices)
+  const damP1 = pt(8901516184);
+  const damP2 = pt(8901516185);
+  const northPondDamCoord = [
+    roundCoord((damP1[0] + damP2[0]) / 2),
+    roundCoord((damP1[1] + damP2[1]) / 2)
+  ];
+
   const nodes = nodeSpecs.map(([id, nid, label]) => {
     const [lat, lng] = pt(nid);
     return { id, lat, lng, label };
+  });
+  nodes.push({
+    id: 'north-pond-dam',
+    lat: northPondDamCoord[0],
+    lng: northPondDamCoord[1],
+    label: 'North Pond Dam Overlook'
   });
 
   // Trail segments with human-friendly IDs for trivial admin closure updates
@@ -162,6 +178,18 @@ function main(osm) {
       loops: ['purple', 'yellow', 'blue', 'red']
     },
     {
+      id: 'parking-to-education-cottage',
+      name: 'Parking to Temporary Office / Education Cottage',
+      from: 'parking',
+      to: 'education-cottage-entry',
+      waypoints: chainSlices(
+        sliceWay(1419544793, 8901534960, 8901516133),
+        sliceWay(1419543452, 8901516133, 13044625701)
+      ),
+      habitat: 'pine-oak-forest',
+      surface: 'gravel'
+    },
+    {
       id: 'storybook-pond-east',
       name: 'Old Ice Pond East Trail (Storybook Walk Trail)',
       from: 'animal-complex-north',
@@ -172,11 +200,31 @@ function main(osm) {
       loops: ['purple']
     },
     {
-      id: 'east-amphitheater-field',
-      name: 'East Trail (Amphitheater, Restrooms & Field)',
+      id: 'east-cages-to-amphitheater',
+      name: 'East Trail (Animal Complex to Amphitheater & Butterfly Garden)',
       from: 'animal-complex-north',
+      to: 'butterfly-amphitheater',
+      waypoints: sliceWay(1419544795, 8901516134, 8901516137),
+      habitat: 'field',
+      surface: 'dirt',
+      loops: ['yellow', 'blue', 'red']
+    },
+    {
+      id: 'east-amphitheater-to-restrooms',
+      name: 'East Trail (Butterfly Garden to Outdoor Restrooms)',
+      from: 'butterfly-amphitheater',
+      to: 'restrooms-trail',
+      waypoints: sliceWay(1419544795, 8901516137, 8901516138),
+      habitat: 'field',
+      surface: 'dirt',
+      loops: ['yellow', 'blue', 'red']
+    },
+    {
+      id: 'east-amphitheater-field',
+      name: 'East Trail (Restrooms to Field & East Fence)',
+      from: 'restrooms-trail',
       to: 'east-fence-mid-south',
-      waypoints: sliceWay(1419544795, 8901516134, 8901516154),
+      waypoints: sliceWay(1419544795, 8901516138, 8901516154),
       habitat: 'field',
       surface: 'dirt',
       loops: ['yellow', 'blue', 'red']
@@ -340,10 +388,20 @@ function main(osm) {
     },
     {
       id: 'north-pond-crossing',
-      name: 'North Pond South Shore Crossing',
+      name: 'North Pond Dam Trail (East Half to Center Overlook)',
       from: 'north-pond-east',
+      to: 'north-pond-dam',
+      waypoints: [...sliceWay(1419544805, 8901516182, 8901516184), northPondDamCoord],
+      habitat: 'swamp',
+      surface: 'dirt',
+      loops: ['yellow', 'red']
+    },
+    {
+      id: 'north-pond-dam-west',
+      name: 'North Pond Dam Trail (Center Overlook to West End)',
+      from: 'north-pond-dam',
       to: 'north-pond-west',
-      waypoints: sliceWay(1419544805, 8901516182, 8901516187),
+      waypoints: [northPondDamCoord, ...sliceWay(1419544805, 8901516185, 8901516187)],
       habitat: 'swamp',
       surface: 'dirt',
       loops: ['yellow', 'red']
@@ -624,8 +682,8 @@ function main(osm) {
       badgeShape: 'circle',
       canonicalMiles: 0.8,
       difficulty: 'Easy',
-      summary: 'Old Ice Pond & Storybook Walk',
-      highlights: ['Storybook Pages', 'Old Ice Pond', 'The Bridge'],
+      summary: 'Old Ice Pond & Storybook Loop',
+      highlights: ['Storybook Pages', 'Old Ice Pond', 'Butterfly Garden'],
       canonicalNodeIds: [
         'parking',
         'animal-complex-north',
@@ -637,7 +695,13 @@ function main(osm) {
         'ice-exhibit-junction',
         'parking'
       ],
-      detourAnchors: ['animal-complex-north', 'bridge-east-junction', 'bridge-west', 'east-fence-mid-south']
+      detourAnchors: [
+        'animal-complex-north',
+        'bridge-east-junction',
+        'east-fence-mid-south',
+        'restrooms-trail',
+        'butterfly-amphitheater'
+      ]
     },
     {
       id: 'yellow-14',
@@ -653,10 +717,13 @@ function main(osm) {
       canonicalNodeIds: [
         'parking',
         'animal-complex-north',
+        'butterfly-amphitheater',
+        'restrooms-trail',
         'east-fence-mid-south',
         'bridge-east-junction',
         'east-swamp-mid',
         'north-pond-east',
+        'north-pond-dam',
         'north-pond-west',
         'new-trail-se',
         'bridge-west',
@@ -690,6 +757,8 @@ function main(osm) {
       canonicalNodeIds: [
         'parking',
         'animal-complex-north',
+        'butterfly-amphitheater',
+        'restrooms-trail',
         'east-fence-mid-south',
         'east-fence-north-pond',
         'east-fence-deer-pond',
@@ -729,6 +798,8 @@ function main(osm) {
       canonicalNodeIds: [
         'parking',
         'animal-complex-north',
+        'butterfly-amphitheater',
+        'restrooms-trail',
         'east-fence-mid-south',
         'bridge-east-junction',
         'bridge-west',
@@ -742,6 +813,7 @@ function main(osm) {
         'east-fence-deer-pond',
         'east-fence-north-pond',
         'north-pond-east',
+        'north-pond-dam',
         'north-pond-west',
         'new-trail-west',
         'west-fence-regen',
@@ -791,7 +863,7 @@ function main(osm) {
       icon: 'cottage',
       lat: 40.83428,
       lng: -72.61476,
-      nodeId: 'parking',
+      nodeId: 'education-cottage-entry',
       description: 'Temporary home for Refuge staff and indoor Nature Center animals during renovations — slated to become the permanent Education Cottage for camps, workshops, and family programs.',
       kidTip: 'Right beside the parking lot — wave hello to Refuge educators or stop by with questions!',
       selectableForCustomWalk: true
@@ -843,7 +915,7 @@ function main(osm) {
       icon: 'restrooms',
       lat: 40.83467,
       lng: -72.61456,
-      nodeId: 'animal-complex-north',
+      nodeId: 'restrooms-trail',
       description: 'Accessible outdoor restrooms open daily from sunrise to sunset near the Butterfly Garden.',
       kidTip: 'Good pit stop right at the start or end of your walk!',
       selectableForCustomWalk: true
@@ -856,7 +928,7 @@ function main(osm) {
       icon: 'butterfly',
       lat: 40.83444,
       lng: -72.61482,
-      nodeId: 'animal-complex-north',
+      nodeId: 'butterfly-amphitheater',
       description: 'Native Long Island pollinator garden and greenhouse where resident giant tortoises live.',
       kidTip: 'Look for monarch butterflies on goldenrod and milkweed in warm months, plus giant tortoises in the greenhouse!',
       selectableForCustomWalk: true
@@ -869,7 +941,7 @@ function main(osm) {
       icon: 'amphitheater',
       lat: 40.83490,
       lng: -72.61465,
-      nodeId: 'animal-complex-north',
+      nodeId: 'butterfly-amphitheater',
       description: 'Shaded outdoor wooden seating area along the east trail used for nature talks and school groups.',
       kidTip: 'Take a quick rest on the curved benches and listen for woodpeckers tapping nearby.',
       selectableForCustomWalk: false
@@ -885,7 +957,7 @@ function main(osm) {
       nodeId: 'bridge-east-junction',
       description: '10-acre freshwater pond dotted with mossy islands — a favorite sanctuary for waterfowl, turtles, and osprey.',
       kidTip: 'Count how many tiny wooded islands you can spot floating across the pond.',
-      selectableForCustomWalk: true
+      selectableForCustomWalk: false
     },
     {
       id: 'the-bridge',
@@ -919,11 +991,11 @@ function main(osm) {
       shortName: 'North Pond',
       category: 'water',
       icon: 'pond',
-      lat: 40.84020,
-      lng: -72.61550,
-      nodeId: 'north-pond-east',
-      description: 'Quiet freshwater marsh pond tucked between pine-oak woodland and swamp — great for spotting herons and wood ducks.',
-      kidTip: 'Whisper softly as you walk up to the shore so you don’t spook resting ducks or turtles.',
+      lat: northPondDamCoord[0],
+      lng: northPondDamCoord[1],
+      nodeId: 'north-pond-dam',
+      description: 'Quiet freshwater marsh pond tucked between pine-oak woodland and swamp — great for spotting herons and wood ducks from the dam overlook across the south end.',
+      kidTip: 'Stand on the dam at the south end of North Pond and whisper softly so you don’t spook resting ducks or turtles.',
       selectableForCustomWalk: true
     },
     {

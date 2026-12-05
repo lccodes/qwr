@@ -1262,7 +1262,7 @@ export const RefugeMap: React.FC<RefugeMapProps> = ({
               labelAnchor = 'end';
             } else if (poi.id === 'education-cottage') {
               labelX = 14;
-              labelY = -5;
+              labelY = 10;
               labelAnchor = 'start';
             } else if (poi.id === 'ice-exhibit') {
               labelX = -13;
@@ -1273,16 +1273,16 @@ export const RefugeMap: React.FC<RefugeMapProps> = ({
               labelY = -15;
               labelAnchor = 'middle';
             } else if (poi.id === 'restrooms') {
-              labelX = 13;
-              labelY = -4;
+              labelX = 14;
+              labelY = -3;
               labelAnchor = 'start';
             } else if (poi.id === 'butterfly-garden') {
-              labelX = 13;
-              labelY = 12;
+              labelX = 14;
+              labelY = 4;
               labelAnchor = 'start';
             } else if (poi.id === 'amphitheater') {
-              labelX = 13;
-              labelY = -10;
+              labelX = 12;
+              labelY = -9;
               labelAnchor = 'start';
             } else if (poi.id === 'fairy-dell') {
               labelX = 14;

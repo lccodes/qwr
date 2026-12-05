@@ -53,10 +53,13 @@ When you flip a segment back to `"open"`, all standard loops and custom routes r
 | Segment ID | Trail Section | Canonical Loops |
 |---|---|---|
 | `entrance-to-split` | Main Trailhead (Parking to Animal Complex Split) | All 4 loops |
+| `parking-to-education-cottage` | Parking to Temporary Office / Education Cottage | Custom |
 | `storybook-pond-east` | Old Ice Pond East Trail (Storybook Walk Trail) | Storybook Walk (Purple) |
-| `east-amphitheater-field` | East Trail (Amphitheater, Restrooms & Field) | Yellow, Blue, Red |
+| `east-cages-to-amphitheater` | East Trail (Animal Complex to Amphitheater & Butterfly Garden) | Yellow, Blue, Red |
+| `east-amphitheater-to-restrooms` | East Trail (Butterfly Garden to Outdoor Restrooms) | Yellow, Blue, Red |
+| `east-amphitheater-field` | East Trail (Restrooms to Field & East Fence) | Yellow, Blue, Red |
 | `east-bridge-connector` | East Fence to Bridge Connector | Yellow, Red |
-| `bridge-crossing` | Old Ice Pond Bridge Crossing | Storybook Walk, Red |
+| `bridge-crossing` | Old Ice Pond Bridge Crossing | Canonical 0.8 (detour stays on loop) |
 | `ice-exhibit-to-parking` | Ice Harvesting Exhibit to Parking Path *(open connector to Ice Harvesting Exhibit)* | All 4 loops |
 | `fairy-dell-lirr-approach` | Parking to LIRR Crossing (Old Main Rd) | Fairy Dell |
 | `fairy-dell-gigis-path` | **Gigi's Path to Fairy Dell** (Wooded trail west of Old Main Rd) | Fairy Dell (Wooded) |
@@ -75,7 +78,8 @@ When you flip a segment back to `"open"`, all standard loops and custom routes r
 | `east-fence-south-to-north-pond` | East Fence Trail (Mid-South to North Pond) | Blue |
 | `east-swamp-shortcut` | East Fence to Swamp Connector | Shortcut |
 | `north-pond-east-link` | North Pond East Spur (East Fence to North Pond) | Red |
-| `north-pond-crossing` | North Pond South Shore Crossing | Yellow, Red |
+| `north-pond-crossing` | North Pond Dam Trail (East Half to Center Overlook) | Yellow, Red |
+| `north-pond-dam-west` | North Pond Dam Trail (Center Overlook to West End) | Yellow, Red |
 | `bridge-to-regen-se` | Central Trail (Bridge West to Regeneration Clearing) | Yellow, Red |
 | `regen-se-to-north-pond-west` | Central Trail (Regeneration Clearing to North Pond West) | Yellow, Red |
 | `regeneration-new-trail` | **New Trail** (Forest Regeneration & Eastern Bluebird Nestboxes) | Bypass / Custom |

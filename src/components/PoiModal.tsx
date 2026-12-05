@@ -118,6 +118,7 @@ export const PoiModal: React.FC<PoiModalProps> = ({
             </button>
           </div>
         ) : (
+          poi.selectableForCustomWalk &&
           poi.id !== 'parking' && (
             <button
               type="button"

@@ -130,7 +130,9 @@ export const TopHud: React.FC<TopHudProps> = ({
   if (isNavigating) {
     // 1. Live on-site GPS navigation state
     if (navState && !isAwayFromRefuge) {
-      const bannerClass = navState.hasArrived
+      const isCalmArrival =
+        navState.hasArrived || Boolean(navState.atDestinationStop);
+      const bannerClass = isCalmArrival
         ? 'nav-banner arrived'
         : navState.isOffTrack
           ? 'nav-banner off-track'
@@ -141,7 +143,7 @@ export const TopHud: React.FC<TopHudProps> = ({
           <div className={bannerClass} role="status" aria-live="polite">
             <div className="nav-arrow-box" aria-hidden="true">
               <TurnArrowIcon
-                turnType={navState.nextStep?.turnType}
+                turnType={isCalmArrival ? 'arrive' : navState.nextStep?.turnType}
                 isOffTrack={navState.isOffTrack}
                 rejoinRelativeDeg={navState.rejoinRelativeDeg}
                 rejoinBearingDeg={navState.rejoinBearingDeg}

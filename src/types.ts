@@ -237,6 +237,8 @@ export interface NavigationState {
   nextStep: TurnStep | null;
   distanceToNextTurnMeters: number;
   hasArrived: boolean;
+  /** Name of the custom destination stop when the visitor is currently standing within its GPS radius */
+  atDestinationStop?: string;
   headline: string;
   subline: string;
 }
